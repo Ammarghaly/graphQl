@@ -1,9 +1,8 @@
+import 'dotenv/config';
 import express from 'express';
-import books from './data.js'
 import cors from 'cors';
 import { expressMiddleware } from '@apollo/server/express4'
 import { ApolloServer } from '@apollo/server';
-import mongoose from 'mongoose';
 import {connectToDB,models} from './db.js'
 import { resolvers } from './resolvers.js';
 import { typeDefs } from './schema.js';
@@ -11,7 +10,11 @@ import { GraphQLError } from 'graphql';
 import jwt from 'jsonwebtoken';
 
 
-const JWT_SECRET = 'tobeaddedsecret';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    console.error("JWT_SECRET is not defined in .env file");
+    process.exit(1);
+}
 
 await connectToDB();
 
@@ -27,24 +30,23 @@ const app = express();
 app.use(cors())
 
 app.use(express.json());
-app.use(express.urlencoded())
+app.use(express.urlencoded({extended: true}))
 
 const getUserFromRequest = async (req,models)=>{
-    const tokenWtihBearer = req.headers.authorization;
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return null;
+    }
 
     try{
-        const token = tokenWtihBearer.startsWith('Bearer') ? tokenWtihBearer.slice(7) : null;
-        if(!token) {
-            throw new GraphQLError("please provide valid token");
-        }
+        const token = authHeader.slice(7);
         const Response =  await jwt.verify(token,JWT_SECRET);
         const user = await models.User.findById(Response.user);
         return user
     }catch(err){
         return null
     }
-
-    
 
 }
 
@@ -55,5 +57,5 @@ app.use('/graphql',expressMiddleware(apollo,{
     }
 }))
 app.listen(5000,()=>{
-    console.log("Apollo Server connected on http://localhost:4000/graphql")
+    console.log("Apollo Server connected on http://localhost:5000/graphql")
 })

@@ -15,11 +15,10 @@ const userSchema = new mongoose.Schema({
 )
 
 
-userSchema.virtual("books",{
+userSchema.virtual("books", {
     ref: "Book",
-    localField:"_id",
-    foreignField:"author",
-    as: "books"
+    localField: "_id",
+    foreignField: "author"
 })
 
 export const User = mongoose.model("User",userSchema)
