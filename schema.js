@@ -1,7 +1,7 @@
 export const typeDefs = `#graphql 
     enum Genre {
         TECH
-        PHYCHOLOGY
+        PSYCHOLOGY
         COOKING
     }
     type Book {
@@ -29,14 +29,14 @@ export const typeDefs = `#graphql
         pages: Int!
     }
     
-    input SingupInput {
+    input SignupInput {
         name: String!,
         email: String!,
         password: String!
     }
     input loginInput {
-        email:String,
-        password:String
+        email:String!,
+        password:String!
     }
     type AuthPayload{
         token: String,
@@ -48,7 +48,7 @@ export const typeDefs = `#graphql
     }
     type Mutation {
         addBook(input: AddBookInput): Book
-        signup(input:SingupInput): String
+        signup(input:SignupInput): String
         login(input: loginInput): AuthPayload
         updateBook(input: updateBookInput): Book
         deleteBook(id: ID!): String

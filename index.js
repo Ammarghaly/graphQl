@@ -8,6 +8,7 @@ import { resolvers } from './resolvers.js';
 import { typeDefs } from './schema.js';
 import { GraphQLError } from 'graphql';
 import jwt from 'jsonwebtoken';
+import DataLoader from 'dataloader';
 
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -52,8 +53,18 @@ const getUserFromRequest = async (req,models)=>{
 
 app.use('/graphql',expressMiddleware(apollo,{
     context: async({req})=>{
-        const user = await getUserFromRequest(req, models)
-        return {req,models,user}
+        const user = await getUserFromRequest(req, models);
+        
+        const userLoader = new DataLoader(async (userIds) => {
+            const users = await models.User.find({ _id: { $in: userIds } });
+            const userMap = {};
+            users.forEach(u => {
+                 userMap[u._id.toString()] = u;
+            });
+            return userIds.map(id => userMap[id.toString()]);
+        });
+
+        return {req,models,user,userLoader};
     }
 }))
 app.listen(5000,()=>{

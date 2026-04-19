@@ -46,9 +46,18 @@ export const resolvers = {
             return models.Book.create({ title, pages, author: user.id });
         },
         signup: async (parent, { input }, { models }) => {
-            const hashedPassowrd = await bcrypt.hash(input.password, 8);
-            await models.User.create({ name: input.name, email: input.email, password: hashedPassowrd });
-            return "User Signed up successfully";
+            try {
+                const hashedPassword = await bcrypt.hash(input.password, 8);
+                await models.User.create({ name: input.name, email: input.email, password: hashedPassword });
+                return "User Signed up successfully";
+            } catch (error) {
+                if (error.code === 11000) {
+                    throw new GraphQLError("Email already is in use", {
+                        extensions: { code: 'BAD_USER_INPUT' }
+                    });
+                }
+                throw error;
+            }
         },
         login: async (parent, { input }, { models }) => {
             const { email, password } = input;
@@ -110,9 +119,9 @@ export const resolvers = {
         }
     },
      Book: {
-        author: async (book, args, { models }) => {
+        author: async (book, args, { userLoader }) => {
             console.log(`[Book.author] fetching author for book: "${book.title}" (authorId: ${book.author})`);
-            return models.User.findById(book.author);
+            return userLoader.load(book.author.toString());
         }
     }
 }
